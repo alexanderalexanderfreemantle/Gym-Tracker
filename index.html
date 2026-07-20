@@ -281,151 +281,135 @@ height:100% !important;
 
 <script>
 
-const STORAGE_KEY="gymTracker_v6";
+const STORAGE_KEY="gymTracker_v7";
 
 let data={};
 let chart;
 
 const workouts={
 
-"Monday – Push": [
-'Incline Dumbbell Press',
-'Shoulder Press',
-'Seated Row',
-'Cable Lateral Raise',
-'Tricep Pushdown',
-'Pec Fly'
+"Day 1 – Push":[
+"Incline Dumbbell Press",
+"Seated Dumbbell Shoulder Press",
+"Dumbbell Lateral Raise",
+"Dumbbell Skull Crushers",
+"Close-Grip Dumbbell Press"
 ],
 
-"Wednesday – Lower": [
-'Hack Squat',
-'Romanian Deadlift',
-'Hamstring Curl',
-'Leg Extension',
-'Calf Raises'
+"Day 2 – Lower":[
+"Goblet Squat (heavy)",
+"Romanian Deadlift",
+"Bulgarian Split Squat",
+"Standing Single-Leg Calf Raise",
+"Weighted Sit-ups"
 ],
 
-"Thursday – Full Body": [
-'Bench Press',
-'Face pulls',
-'Lat Pulldown',
-'Machine Crunches',
-'Rear Delt Fly',
-'Preacher Curl'
+"Day 3 – Upper":[
+"One-Arm Dumbbell Row",
+"Flat Dumbbell Bench Press",
+"Rear Delt Fly",
+"Dumbbell Pullover",
+"Incline Dumbbell Curl"
 ],
 
-"Friday – Arms": [
-'Cable Curl',
-'Hammer Curl',
-'Overhead Tricep Extension',
-'Tricep Pushdown',
-'Farmers Carry',
-'Machine Crunches'
+"Day 4 – Arms":[
+"Alternating Dumbbell Curl",
+"Hammer Curl",
+"Overhead Dumbbell Triceps Extension",
+"Close-Grip Dumbbell Press",
+"Farmer's Carry"
 ],
 
-"Sunday – Pump": [
-'Incline Smith Press',
-'Assisted Pull-ups',
-'Dumbbell Lateral Raises',
-'Cuban lift',
-'Close hand lat pulldown',
-'Leg Press'
+"Day 5 – Extras":[
+"Dumbbell Lateral Raise",
+"Incline Dumbbell Press (light)",
+"Deadlift",
+"Cuban Press",
+"Weighted Sit-ups"
 ]
 
 };
 
 const progressionRules = {
 
-'Incline Dumbbell Press': {min:6,max:8,jump:2},
-'Shoulder Press': {min:6,max:8,jump:2},
-'Seated Row': {min:8,max:10,jump:5},
+"Incline Dumbbell Press":{min:7,max:8,jump:2},
+"Seated Dumbbell Shoulder Press":{min:8,max:8,jump:2},
+"Dumbbell Lateral Raise":{min:8,max:12,jump:2},
+"Dumbbell Skull Crushers":{min:12,max:15,jump:2},
+"Close-Grip Dumbbell Press":{min:8,max:12,jump:2},
 
-'Cable Lateral Raise': {min:8,max:12,jump:2.5},
-'Tricep Pushdown': {min:10,max:12,jump:2.5},
-'Pec Fly': {min:8,max:12,jump:5},
+"Goblet Squat (heavy)":{min:8,max:12,jump:4},
+"Romanian Deadlift":{min:8,max:12,jump:4},
+"Bulgarian Split Squat":{min:10,max:10,jump:2},
+"Standing Single-Leg Calf Raise":{min:12,max:20,jump:4},
+"Weighted Sit-ups":{min:20,max:20,jump:2},
 
-'Hack Squat': {min:6,max:8,jump:5},
-'Romanian Deadlift': {min:6,max:8,jump:5},
+"One-Arm Dumbbell Row":{min:10,max:12,jump:2},
+"Flat Dumbbell Bench Press":{min:8,max:8,jump:2},
+"Rear Delt Fly":{min:12,max:20,jump:2},
+"Dumbbell Pullover":{min:10,max:15,jump:2},
+"Incline Dumbbell Curl":{min:10,max:15,jump:2},
 
-'Hamstring Curl': {min:8,max:12,jump:5},
-'Leg Extension': {min:8,max:12,jump:5},
-'Calf Raises': {min:12,max:15,jump:10},
+"Alternating Dumbbell Curl":{min:8,max:12,jump:2},
+"Hammer Curl":{min:10,max:12,jump:2},
+"Overhead Dumbbell Triceps Extension":{min:10,max:15,jump:2},
+"Farmer's Carry":{min:30,max:60,jump:5},
 
-'Bench Press': {min:6,max:8,jump:2.5},
-'Face pulls': {min:12,max:15,jump:2.5},
-'Lat Pulldown': {min:7,max:10,jump:5},
+"Incline Dumbbell Press (light)":{min:10,max:12,jump:2},
+"Deadlift":{min:8,max:12,jump:5},
+"Cuban Press":{min:12,max:15,jump:2}
 
-'Machine Crunches': {min:10,max:12,jump:5},
-'Rear Delt Fly': {min:8,max:12,jump:2.5},
-
-'Preacher Curl': {min:6,max:8,jump:2.5},
-'Cable Curl': {min:8,max:12,jump:2.5},
-'Hammer Curl': {min:8,max:12,jump:2},
-
-'Overhead Tricep Extension': {min:8,max:12,jump:2.5},
-
-'Farmers Carry': {min:4,max:6,jump:4},
-
-'Incline Smith Press': {min:6,max:8,jump:5},
-'Assisted Pull-ups': {min:6,max:8,jump:5},
-
-'Dumbbell Lateral Raises': {min:8,max:10,jump:4},
-'Cuban lift': {min:8,max:10,jump:5},
-
-'Close hand lat pulldown': {min:8,max:10,jump:5},
-'Leg Press': {min:10,max:15,jump:10}
 
 };
 
 const allExercises=[...new Set(Object.values(workouts).flat())];
 const exerciseGroups = {
 
-Chest: [
-'Incline Dumbbell Press',
-'Pec Fly',
-'Bench Press',
-'Incline Smith Press'
+Chest:[
+"Incline Dumbbell Press",
+"Flat Dumbbell Bench Press",
+"Close-Grip Dumbbell Press",
+"Incline Dumbbell Press (light)"
 ],
 
-Legs: [
-'Hack Squat',
-'Romanian Deadlift',
-'Hamstring Curl',
-'Leg Extension',
-'Calf Raises',
-'Leg Press'
+Back:[
+"One-Arm Dumbbell Row",
+"Dumbbell Pullover",
+"Deadlift"
 ],
 
-Shoulders: [
-'Shoulder Press',
-'Cable Lateral Raise',
-'Rear Delt Fly',
-'Face pulls',
-'Cuban lift',
-'Dumbbell Lateral Raises'
+Shoulders:[
+"Seated Dumbbell Shoulder Press",
+"Dumbbell Lateral Raise",
+"Rear Delt Fly",
+"Cuban Press"
 ],
 
-Back: [
-'Seated Row',
-'Lat Pulldown',
-'Assisted Pull-ups',
-'Close hand lat pulldown'
+Legs:[
+"Goblet Squat (heavy)",
+"Romanian Deadlift",
+"Bulgarian Split Squat",
+"Standing Single-Leg Calf Raise"
 ],
 
-Biceps: [
-'Hammer Curl',
-'Cable Curl',
-'Preacher Curl'
+Biceps:[
+"Alternating Dumbbell Curl",
+"Hammer Curl",
+"Incline Dumbbell Curl"
 ],
 
-Triceps: [
-'Tricep Pushdown',
-'Overhead Tricep Extension'
+Triceps:[
+"Dumbbell Skull Crushers",
+"Overhead Dumbbell Triceps Extension",
+"Close-Grip Dumbbell Press"
 ],
 
-Other: [
-'Machine Crunches',
-'Farmers Carry'
+Core:[
+"Weighted Sit-ups"
+],
+
+Other:[
+"Farmer's Carry"
 ]
 
 };
