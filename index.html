@@ -281,7 +281,7 @@ height:100% !important;
 
 <script>
 
-const STORAGE_KEY="gymTracker_v7";
+const STORAGE_KEY="gymTracker_v8";
 
 let data={};
 let chart;
@@ -308,7 +308,7 @@ const workouts={
 "One-Arm Dumbbell Row",
 "Flat Dumbbell Bench Press",
 "Rear Delt Fly",
-"Dumbbell Pullover",
+"Wide Elbow Row",
 "Incline Dumbbell Curl"
 ],
 
@@ -321,7 +321,7 @@ const workouts={
 ],
 
 "Day 5 – Extras":[
-"Dumbbell Lateral Raise",
+"Straight Arm Lateral Raise",
 "Incline Dumbbell Press (light)",
 "Deadlift",
 "Cuban Press",
@@ -335,6 +335,7 @@ const progressionRules = {
 "Incline Dumbbell Press":{min:7,max:8,jump:2},
 "Seated Dumbbell Shoulder Press":{min:8,max:8,jump:2},
 "Dumbbell Lateral Raise":{min:8,max:12,jump:2},
+"Straight Arm Lateral Raise":{min:8,max:12,jump:2},
 "Dumbbell Skull Crushers":{min:12,max:15,jump:2},
 "Close-Grip Dumbbell Press":{min:8,max:12,jump:2},
 
@@ -347,7 +348,7 @@ const progressionRules = {
 "One-Arm Dumbbell Row":{min:10,max:12,jump:2},
 "Flat Dumbbell Bench Press":{min:8,max:8,jump:2},
 "Rear Delt Fly":{min:12,max:20,jump:2},
-"Dumbbell Pullover":{min:10,max:15,jump:2},
+"Wide Elbow Row":{min:8,max:12,jump:2},
 "Incline Dumbbell Curl":{min:10,max:15,jump:2},
 
 "Alternating Dumbbell Curl":{min:8,max:12,jump:2},
@@ -374,12 +375,13 @@ Chest:[
 
 Back:[
 "One-Arm Dumbbell Row",
-"Dumbbell Pullover",
+"Wide Elbow Row",
 "Deadlift"
 ],
 
 Shoulders:[
 "Seated Dumbbell Shoulder Press",
+"Straight Arm Lateral Raise",
 "Dumbbell Lateral Raise",
 "Rear Delt Fly",
 "Cuban Press"
