@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gym Tracker</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+font-family: 'Inter', sans-serif;
+background:#f4f4f4;
+margin:0;
+padding:15px;
+}
+
+.container{
+max-width:900px;
+margin:auto;
+background:white;
+padding:15px;
+border-radius:8px;
+}
+.top-bar{
+display:flex;
+gap:14px;
+align-items:center;
+margin-bottom:20px;
+flex-wrap:wrap;
+}
+.app-title{
+font-size:34px;
+font-weight:700;
+letter-spacing:-1px;
+margin-bottom:25px;
+color:#111827;
+}
+#weekSelect{
+padding:14px 18px;
+font-size:20px;
+font-weight:600;
+border-radius:10px;
+border:1px solid #dcdcdc;
+background:white;
+font-family:'Inter', sans-serif;
+min-width:180px;
+box-shadow:0 2px 6px rgba(0,0,0,0.06);
+}
+
+.new-week-btn{
+padding:14px 20px;
+font-size:16px;
+font-weight:600;
+border:none;
+border-radius:10px;
+background:#111827;
+color:white;
+cursor:pointer;
+transition:0.2s;
+font-family:'Inter', sans-serif;
+}
+
+.new-week-btn:hover{
+opacity:0.9;
+transform:translateY(-1px);
+}
+.day-header{
+background:#eee;
+padding:12px;
+cursor:pointer;
+font-weight:bold;
+margin-top:10px;
+border-radius:6px;
+}
+
+.day-content{
+display:none;
+padding:10px;
+}
+
+.exercise{
+margin-bottom:20px;
+padding-bottom:10px;
+border-bottom:1px solid #ddd;
+}
+
+.set-row{
+display:flex;
+gap:10px;
+margin-top:5px;
+align-items:center;
+flex-wrap:wrap;
+}
+
+input{
+padding:6px;
+width:70px;
+}
+
+button{
+padding:10px;
+margin-bottom:15px;
+}
+
+.save-btn{
+position:fixed;
+bottom:20px;
+right:20px;
+padding:15px;
+background:green;
+color:white;
+border:none;
+border-radius:50%;
+font-size:20px;
+}
+
+.graph-section{
+margin-top:40px;
+}
+
+#chart{
+width:100% !important;
+height:80vh !important;
+}
+
+.suggestion{
+font-size:12px;
+margin-top:5px;
+}
+
+.up{
+color:green;
+}
+
+.down{
+color:red;
+}
+
+@media(max-width:600px){
+
+#chart{
+height:85vh !important;
+}
+
+.set-row{
+flex-direction:row;
+}
+
+}
+.dashboard-section{
+margin-top:40px;
+border:2px solid #ddd;
+border-radius:12px;
+overflow:hidden;
+background:white;
+box-shadow:0 2px 8px rgba(0,0,0,0.08);
+}
+
+.dashboard-header{
+padding:16px;
+font-size:20px;
+font-weight:600;
+background:#f5f5f5;
+cursor:pointer;
+user-select:none;
+}
+
+.dashboard-content{
+display:none;
+padding:20px;
+}
+
+.exercise-table-container{
+overflow-x:auto;
+margin-bottom:25px;
+}
+
+.exercise-table{
+width:100%;
+border-collapse:collapse;
+font-size:14px;
+}
+
+.exercise-table th{
+text-align:left;
+padding:12px;
+background:#f0f0f0;
+}
+
+.exercise-table td{
+padding:10px;
+border-bottom:1px solid #eee;
+}
+
+.exercise-table input[type="checkbox"]{
+transform:scale(1.2);
+cursor:pointer;
+}
+
+.color-pill{
+width:18px;
+height:18px;
+border-radius:999px;
+display:inline-block;
+}
+
+.graph-wrapper{
+height:70vh;
+position:relative;
+}
+
+#chart{
+width:100% !important;
+height:100% !important;
+}
+</style>
+</head>
+
+<body>
+
+<h1 class="app-title">Gym Tracker</h1>
+
+<div class="container">
+
+<div class="top-bar">
+
+<select id="weekSelect"></select>
+
+<button class="new-week-btn" onclick="newWeek()">
++ New Week
+</button>
+
+<button class="new-week-btn" onclick="exportBackup()" style="background:#4b5563;">
+↓ Backup
+</button>
+<button class="new-week-btn" onclick="document.getElementById('backupFile').click()" style="background:#6b7280;">
+↑ Restore
+</button>
+<input id="backupFile" type="file" accept="application/json,.json" style="display:none" onchange="restoreBackup(this)">
+
+</div>
+
+
+
+<div id="days"></div>
+
+<div class="dashboard-section">
+
+<div class="dashboard-header" onclick="toggleDashboard()">
+📊 Dashboard
+</div>
+
+<div class="dashboard-content" id="dashboardContent">
+
+<div class="exercise-table-container">
+
+<table class="exercise-table">
+
+<thead>
+<tr>
+<th>Track</th>
+<th>Exercise</th>
+<th>Colour</th>
+</tr>
+</thead>
+
+<tbody id="toggles"></tbody>
+
+</table>
+
+</div>
+
+<div class="graph-wrapper">
+<canvas id="chart"></canvas>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<button class="save-btn" onclick="save()">💾</button>
+
+<script>
+
+const STORAGE_KEY="gymTracker_v8";
+const BACKUP_KEY="gymTracker_v8_backup";
+
+let data={};
+let chart;
+let saveTimer;
+
+const workouts={
+
+"Day 1 – Push":[
+"Incline Dumbbell Press",
+"Seated Dumbbell Shoulder Press",
+"Close-Grip Dumbbell Press",
+"Dumbbell Lateral Raise"
+],
+
+"Day 2 – Lower":[
+"Goblet Squat (heavy)",
+"Romanian Deadlift",
+"Bulgarian Split Squat",
+"Standing Single-Leg Calf Raise"
+],
+
+"Day 3 – Upper":[
+"One-Arm Dumbbell Row",
+"Flat Dumbbell Bench Press",
+"Rear Delt Fly",
+"Incline Dumbbell Curl"
+],
+
+"Day 4 – Arms and Shoulders":[
+"Alternating Dumbbell Curl",
+"Overhead Dumbbell Triceps Extension",
+"Hammer Curl",
+"Straight Arm Lateral Raise"
+]
+
+};
+
+const supersets={
+  "Day 1 – Push":[["Close-Grip Dumbbell Press","Dumbbell Lateral Raise"]],
+  "Day 4 – Arms and Shoulders":[["Alternating Dumbbell Curl","Overhead Dumbbell Triceps Extension"]]
+};
+
+function getSupersetLabel(day,exercise){
+  const pairs=supersets[day] || [];
+  const index=pairs.findIndex(pair=>pair.includes(exercise));
+  return index<0 ? "" : `<span style="display:inline-block;margin-left:7px;padding:3px 7px;border-radius:10px;background:#e8f0fe;color:#2455a4;font-size:11px;font-weight:600;">Superset ${String.fromCharCode(65+index)}</span>`;
+}
+
+const progressionRules = {
+
+"Incline Dumbbell Press":{min:7,max:10,jump:2},
+"Seated Dumbbell Shoulder Press":{min:8,max:10,jump:2},
+"Close-Grip Dumbbell Press":{min:8,max:12,jump:2},
+"Dumbbell Lateral Raise":{min:10,max:15,jump:2},
+
+"Goblet Squat (heavy)":{min:8,max:12,jump:4},
+"Romanian Deadlift":{min:8,max:12,jump:4},
+"Bulgarian Split Squat":{min:10,max:10,jump:2},
+"Standing Single-Leg Calf Raise":{min:12,max:20,jump:4},
+
+"One-Arm Dumbbell Row":{min:10,max:12,jump:2},
+"Flat Dumbbell Bench Press":{min:8,max:10,jump:2},
+"Rear Delt Fly":{min:12,max:15,jump:2},
+"Incline Dumbbell Curl":{min:10,max:15,jump:2},
+
+"Alternating Dumbbell Curl":{min:8,max:10,jump:2},
+"Overhead Dumbbell Triceps Extension":{min:10,max:15,jump:2},
+"Hammer Curl":{min:8,max:10,jump:2},
+"Straight Arm Lateral Raise":{min:12,max:15,jump:2}
+
+};
+
+const allExercises=[...new Set(Object.values(workouts).flat())];
+const exerciseGroups = {
+
+Chest:[
+"Incline Dumbbell Press",
+"Flat Dumbbell Bench Press",
+"Close-Grip Dumbbell Press"
+],
+
+Back:[
+"One-Arm Dumbbell Row"
+],
+
+Shoulders:[
+"Seated Dumbbell Shoulder Press",
+"Straight Arm Lateral Raise",
+"Dumbbell Lateral Raise",
+"Rear Delt Fly"
+],
+
+Legs:[
+"Goblet Squat (heavy)",
+"Romanian Deadlift",
+"Bulgarian Split Squat",
+"Standing Single-Leg Calf Raise"
+],
+
+Biceps:[
+"Alternating Dumbbell Curl",
+"Hammer Curl",
+"Incline Dumbbell Curl"
+],
+
+Triceps:[
+"Overhead Dumbbell Triceps Extension"
+]
+
+};
+
+function toggleDashboard(){
+  const dashboard = document.getElementById("dashboardContent");
+  dashboard.style.display = dashboard.style.display === "block" ? "none" : "block";
+}
+
+
+function template(){
+
+let t={};
+
+for(let d in workouts){
+
+t[d]={};
+
+workouts[d].forEach(ex=>{
+const setCount = ex === "Bulgarian Split Squat" || ex === "Straight Arm Lateral Raise" ? 2 : 3;
+t[d][ex]={sets:Array.from({length:setCount},()=>({weight:"",reps:""}))};
+});
+
+}
+
+return t;
+
+}
+
+// Move existing exercise records into the new four-day structure by exercise
+// name. This keeps historical weeks and logged sets when the schedule changes.
+function migrateWorkoutData(oldData){
+const migrated={};
+for(const week of Object.keys(oldData || {})){
+  const oldWeek=oldData[week] || {};
+  const newWeekData=template();
+  // Retain old day/exercise records as archived history, even if they are no
+  // longer part of the active programme.
+  for(const oldDay of Object.keys(oldWeek)){
+    newWeekData[oldDay]=JSON.parse(JSON.stringify(oldWeek[oldDay] || {}));
+  }
+  for(const day of Object.keys(workouts)){
+    if(!newWeekData[day]) newWeekData[day]={};
+    for(const ex of workouts[day]){
+      if(!newWeekData[day][ex]) newWeekData[day][ex]={sets:[{weight:"",reps:""},{weight:"",reps:""},{weight:"",reps:""}]};
+      let record=null;
+      // Prefer the same day when an exercise existed more than once.
+      if(oldWeek[day] && oldWeek[day][ex]) record=oldWeek[day][ex];
+      if(!record){
+        for(const oldDay of Object.keys(oldWeek)){
+          if(oldWeek[oldDay] && oldWeek[oldDay][ex]){record=oldWeek[oldDay][ex];break;}
+        }
+      }
+      if(record && Array.isArray(record.sets)){
+        const required=newWeekData[day][ex].sets.length;
+        newWeekData[day][ex].sets=Array.from({length:required},(_,i)=>{
+          const set=record.sets[i] || {};
+          return {weight:set.weight ?? "", reps:set.reps ?? ""};
+        });
+      }
+    }
+  }
+  migrated[week]=newWeekData;
+}
+return migrated;
+}
+
+function load(){
+  let stored=null;
+  try{
+    stored=localStorage.getItem(STORAGE_KEY);
+    if(stored){
+      const parsed=JSON.parse(stored);
+      data=migrateWorkoutData(parsed);
+      // Save the migrated structure without changing the storage key.
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(data));
+    }else{
+      // Try the safety copy if the primary entry is missing.
+      const backup=localStorage.getItem(BACKUP_KEY);
+      if(backup){data=migrateWorkoutData(JSON.parse(backup));}
+      else{data={};}
+    }
+  }catch(error){
+    console.error("Could not load saved gym data:",error);
+    try{
+      const backup=localStorage.getItem(BACKUP_KEY);
+      data=backup ? migrateWorkoutData(JSON.parse(backup)) : {};
+      showSaveStatus("Could not read the main saved data; loaded the backup if available.",true);
+    }catch(backupError){
+      data={};
+      showSaveStatus("Saved data could not be read. Do not create a new week until you have checked for a backup.",true);
+    }
+  }
+  if(Object.keys(data).length===0){
+    data["Week 1"]=template();
+  }
+  // Ensure both local copies contain the migrated/recovered structure.
+  persistData(false);
+}
+
+function showSaveStatus(message,isError=false){
+  let el=document.getElementById("saveStatus");
+  if(!el){
+    el=document.createElement("div");
+    el.id="saveStatus";
+    el.style.cssText="position:fixed;bottom:78px;right:16px;max-width:280px;padding:9px 12px;border-radius:8px;background:#fff;border:1px solid #ccc;font-size:12px;z-index:1000;box-shadow:0 2px 8px #0002;";
+    document.body.appendChild(el);
+  }
+  el.textContent=message;
+  el.style.borderColor=isError ? "#c62828" : "#2e7d32";
+  el.style.color=isError ? "#b71c1c" : "#1b5e20";
+  clearTimeout(el.hideTimer);
+  if(!isError) el.hideTimer=setTimeout(()=>{el.remove();},2500);
+}
+
+function persistData(showMessage=true){
+  try{
+    const serialized=JSON.stringify(data);
+    localStorage.setItem(STORAGE_KEY,serialized);
+    // Keep a second local copy in case the primary entry is damaged.
+    localStorage.setItem(BACKUP_KEY,serialized);
+    if(showMessage) showSaveStatus("Progress saved");
+    return true;
+  }catch(error){
+    console.error("Could not save gym data:",error);
+    showSaveStatus("Save failed. Check browser storage or export a backup.",true);
+    return false;
+  }
+}
+
+function queueAutoSave(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{
+    updateData();
+    persistData(false);
+  },350);
+}
+
+function save(){
+  updateData();
+  if(persistData(true)){
+    renderChart();
+    renderDays();
+  }
+}
+
+function newWeek(){
+  updateData();
+  persistData(false);
+  const w="Week "+(Object.keys(data).length+1);
+  data[w]=template();
+  persistData(false);
+  renderWeeks();
+  selectWeek(w);
+}
+
+function duplicateWeek(){
+  updateData();
+  persistData(false);
+  const weeks=Object.keys(data);
+  if(!weeks.length) return;
+  const last=weeks[weeks.length-1];
+  const w="Week "+(weeks.length+1);
+  data[w]=JSON.parse(JSON.stringify(data[last]));
+  renderWeeks();
+  persistData(false);
+  selectWeek(w);
+}
+
+function renderWeeks(){
+
+const s=document.getElementById("weekSelect");
+
+s.innerHTML="";
+
+Object.keys(data).forEach(w=>{
+
+let o=document.createElement("option");
+
+o.value=w;
+o.textContent=w;
+
+s.appendChild(o);
+
+});
+
+}
+
+function selectWeek(w){
+
+document.getElementById("weekSelect").value=w;
+
+renderDays();
+
+renderChart();
+
+}
+
+function getWeek(){
+
+return document.getElementById("weekSelect").value;
+
+}
+function getPreviousWeekData(currentWeek, day, ex){
+
+const weeks = Object.keys(data);
+const idx = weeks.indexOf(currentWeek);
+
+if(idx <= 0) return null;
+
+const prevWeek = weeks[idx - 1];
+
+if(
+data[prevWeek] &&
+data[prevWeek][day] &&
+data[prevWeek][day][ex]
+){
+return data[prevWeek][day][ex];
+}
+
+return null;
+
+}
+function renderDays(){
+
+const week=getWeek();
+
+const c=document.getElementById("days");
+
+c.innerHTML="";
+
+for(let d in workouts){
+
+let div=document.createElement("div");
+
+div.innerHTML=`
+
+<div class="day-header">${d}</div>
+
+<div class="day-content">
+
+${workouts[d].map(ex=>{
+
+let e=data[week] && data[week][d] && data[week][d][ex] ? data[week][d][ex] : {sets:[]};
+
+let suggestion=getSuggestion(week,d,ex);
+let previousData=getPreviousWeekData(week,d,ex);
+return `
+
+<div class="exercise" data-day="${d}" data-ex="${ex}">
+
+<b>${ex}</b> ${getSupersetLabel(d,ex)}
+
+${e.sets.map((set,i)=>`
+
+<div class="set-row">
+
+<label>S${i+1}</label>
+
+<input 
+class="set-weight" 
+type="number" 
+step="0.5"
+value="${set.weight}"
+placeholder="kg"
+>
+
+<input 
+class="set-reps" 
+type="number"
+value="${set.reps}"
+placeholder="reps"
+>
+
+${
+previousData && previousData.sets[i]
+? `<span style="font-size:12px;color:#666;">
+Last: ${previousData.sets[i].weight || "-"}kg × ${previousData.sets[i].reps || "-"}
+</span>`
+: ""
+}
+
+</div>
+
+`).join("")}
+
+<div class="suggestion">${suggestion}</div>
+
+</div>
+
+`;
+
+}).join("")}
+
+</div>
+
+`;
+
+div.querySelector(".day-header").onclick=()=>{
+
+let c=div.querySelector(".day-content");
+
+c.style.display=c.style.display==="block" ? "none" : "block";
+
+};
+
+c.appendChild(div);
+
+}
+
+setupWeightAutofill();
+
+// Save each edit automatically, rather than relying on the floating save button.
+c.querySelectorAll(".set-weight, .set-reps").forEach(input=>{
+  input.addEventListener("input",queueAutoSave);
+  input.addEventListener("change",queueAutoSave);
+  input.addEventListener("blur",queueAutoSave);
+});
+
+}
+
+function setupWeightAutofill(){
+
+document.querySelectorAll(".exercise").forEach(exercise=>{
+
+const weightInputs=exercise.querySelectorAll(".set-weight");
+
+if(weightInputs.length===0) return;
+
+weightInputs[0].addEventListener("blur",()=>{
+
+const firstValue=weightInputs[0].value;
+
+for(let i=1;i<weightInputs.length;i++){
+
+if(weightInputs[i].value===""){
+
+weightInputs[i].value=firstValue;
+
+}
+
+}
+
+});
+
+});
+
+}
+
+function updateData(){
+
+const w=getWeek();
+
+document.querySelectorAll(".exercise").forEach(el=>{
+
+const d=el.dataset.day;
+const ex=el.dataset.ex;
+
+const weights=[...el.querySelectorAll(".set-weight")];
+const reps=[...el.querySelectorAll(".set-reps")];
+
+const sets=weights.map((wInput,i)=>({
+
+weight:parseFloat(wInput.value)||"",
+reps:parseInt(reps[i].value)||""
+
+}));
+
+data[w][d][ex]={sets};
+
+});
+
+}
+
+function bestSetVolume(e){
+
+return Math.max(...e.sets.map(s=>(s.weight||0)*(s.reps||0)));
+
+}
+
+function renderToggles(){
+
+const t=document.getElementById("toggles");
+
+t.innerHTML="";
+
+let colorIndex = 0;
+
+for(const group in exerciseGroups){
+
+const groupRow=document.createElement("tr");
+
+groupRow.innerHTML=`
+
+<td colspan="3"
+style="
+font-weight:700;
+padding-top:20px;
+background:#f7f7f7;
+">
+
+<label style="display:flex;align-items:center;gap:10px;">
+
+<input
+type="checkbox"
+class="group-toggle"
+data-group="${group}"
+>
+
+${group}
+
+</label>
+
+</td>
+
+`;
+
+t.appendChild(groupRow);
+
+exerciseGroups[group].forEach(ex=>{
+
+const color=getColor(colorIndex);
+
+let row=document.createElement("tr");
+
+row.innerHTML=`
+
+<td>
+<input
+type="checkbox"
+value="${ex}"
+class="exercise-toggle"
+>
+</td>
+
+<td style="padding-left:25px;">
+${ex}
+</td>
+
+<td>
+<span class="color-pill"
+style="background:${color}">
+</span>
+</td>
+
+`;
+
+t.appendChild(row);
+
+colorIndex++;
+
+});
+
+}
+
+setupToggleLogic();
+
+}
+function setupToggleLogic(){
+
+// GROUP TOGGLE
+document.querySelectorAll(".group-toggle").forEach(groupBox=>{
+
+groupBox.addEventListener("change",()=>{
+
+const group = groupBox.dataset.group;
+
+const exercises = exerciseGroups[group];
+
+document.querySelectorAll(".exercise-toggle").forEach(exBox=>{
+
+if(exercises.includes(exBox.value)){
+
+exBox.checked = groupBox.checked;
+
+}
+
+});
+
+renderChart();
+
+});
+
+});
+
+// INDIVIDUAL EXERCISE TOGGLE
+document.querySelectorAll(".exercise-toggle").forEach(exBox=>{
+
+exBox.addEventListener("change",()=>{
+
+renderChart();
+
+});
+
+});
+
+}
+function getColor(index){
+
+const colors=[
+"#ff6384",
+"#36a2eb",
+"#4bc0c0",
+"#ff9f40",
+"#9966ff",
+"#c9cbcf",
+"#00c853",
+"#ff5252",
+"#ffd600",
+"#7c4dff",
+"#00b8d4",
+"#ff6d00"
+];
+
+return colors[index % colors.length];
+
+}
+function renderChart(){
+
+const ctx=document.getElementById("chart");
+
+if(chart) chart.destroy();
+
+const checked=[...document.querySelectorAll(".exercise-toggle:checked")]
+.map(i=>i.value);
+
+const weeks=Object.keys(data);
+
+// STORE TOOLTIP INFO
+const tooltipData = {};
+
+const datasets=checked.map((ex,index)=>{
+
+tooltipData[ex] = [];
+
+const values = weeks.map(w=>{
+
+for(let d in data[w]){
+
+if(data[w][d][ex]){
+
+const exData = data[w][d][ex];
+
+const volume = bestSetVolume(exData);
+
+// NO DATA
+if(volume <= 0){
+
+tooltipData[ex].push(null);
+
+return null;
+
+}
+
+const bestSet = exData.sets.reduce((best,current)=>{
+
+const bestVol =
+(Number(best.weight)||0) *
+(Number(best.reps)||0);
+
+const currentVol =
+(Number(current.weight)||0) *
+(Number(current.reps)||0);
+
+return currentVol > bestVol ? current : best;
+
+});
+
+// SAVE TOOLTIP INFO
+tooltipData[ex].push({
+weight:bestSet.weight,
+reps:bestSet.reps
+});
+
+return volume;
+
+}
+
+}
+
+tooltipData[ex].push(null);
+
+return null;
+
+});
+
+return {
+
+label:ex,
+
+data:values,
+
+borderColor:getColor(index),
+backgroundColor:getColor(index),
+
+borderWidth:3,
+spanGaps:true,
+tension:0.3,
+
+pointRadius:5,
+pointHoverRadius:7
+
+};
+
+});
+
+chart=new Chart(ctx,{
+
+type:"line",
+
+data:{
+labels:weeks,
+datasets
+},
+
+options:{
+
+responsive:true,
+maintainAspectRatio:false,
+
+plugins:{
+
+tooltip:{
+
+callbacks:{
+
+label:function(context){
+
+const exercise = context.dataset.label;
+
+const info =
+tooltipData[exercise][context.dataIndex];
+
+if(!info) return "";
+
+return `${exercise}: ${info.weight}kg × ${info.reps}`;
+
+}
+
+}
+
+}
+
+}
+
+}
+
+});
+
+}
+
+function getSuggestion(week,day,ex){
+
+const rules=progressionRules[ex];
+
+if(!rules) return "";
+
+const weeks=Object.keys(data);
+
+const idx=weeks.indexOf(week);
+
+const curr=data[week][day][ex];
+
+if(!curr) return "";
+
+// CHECK IF CURRENT WEEK HAS ANY WEIGHT ENTERED
+const currentWeekStarted =
+curr.sets.some(s => Number(s.weight) > 0);
+
+// FIRST WEEK = NO MESSAGE
+if(idx <= 0){
+
+return "";
+
+}
+
+const prevWeek=weeks[idx-1];
+
+const prevData=data[prevWeek][day][ex];
+
+if(!prevData) return "";
+
+// PREVIOUS WEEK VALUES
+const prevReps=prevData.sets.map(s=>Number(s.reps)||0);
+const prevWeights=prevData.sets.map(s=>Number(s.weight)||0);
+
+const prevAllAtTop=
+prevReps.every(r=>r>=rules.max);
+
+const prevAvgWeight=
+prevWeights.reduce((a,b)=>a+b,0)/prevWeights.length;
+
+const prevSuggestedWeight=
+Math.round((prevAvgWeight+rules.jump)*100)/100;
+
+// ===== NEW FEATURE =====
+// SHOW "INCREASE TO X THIS WEEK"
+// ONLY if previous week earned progression
+// AND current week has not started
+if(prevAllAtTop && !currentWeekStarted){
+
+return `
+<span class='up'>
+Start this week at ${prevSuggestedWeight}kg
+</span>
+`;
+
+}
+
+// ===== NORMAL CURRENT WEEK LOGIC =====
+
+const reps=curr.sets.map(s=>Number(s.reps)||0);
+const weights=curr.sets.map(s=>Number(s.weight)||0);
+
+// NO DATA ENTERED = NO MESSAGE
+const noData =
+weights.every(w=>w===0) &&
+reps.every(r=>r===0);
+
+if(noData){
+
+return "";
+
+}
+
+const allAtTop=
+reps.every(r=>r>=rules.max);
+
+const avgWeight=
+weights.reduce((a,b)=>a+b,0)/weights.length;
+
+const suggestedWeight=
+Math.round((avgWeight+rules.jump)*100)/100;
+
+const lowPerformance=
+reps.filter(r=>r<rules.min).length>=2;
+
+// INCREASE NEXT WEEK
+if(allAtTop){
+
+return `
+<span class='up'>
+↑ Increase to ${suggestedWeight}kg next week
+</span>
+`;
+
+}
+
+// LOW PERFORMANCE
+if(lowPerformance){
+
+return `
+<span class='down'>
+Performance low → reduce fatigue or deload
+</span>
+`;
+
+}
+
+// STAY AT SAME WEIGHT
+return `
+Stay at current weight and aim for ${rules.max} reps
+`;
+
+}
+
+function restoreBackup(input){
+  const file=input.files && input.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const parsed=JSON.parse(reader.result);
+      const imported=parsed.data || parsed;
+      if(!imported || typeof imported!=="object" || Array.isArray(imported)) throw new Error("Invalid backup format");
+      if(!confirm("Restore this backup? It will replace the progress currently stored in this browser.")) return;
+      data=migrateWorkoutData(imported);
+      persistData(true);
+      renderWeeks();
+      const weeks=Object.keys(data);
+      selectWeek(weeks[weeks.length-1]);
+    }catch(error){
+      console.error("Backup restore failed:",error);
+      showSaveStatus("Could not restore that backup file.",true);
+    }finally{
+      input.value="";
+    }
+  };
+  reader.readAsText(file);
+}
+
+function exportBackup(){
+  updateData();
+  persistData(false);
+  const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),data},null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download="gym-tracker-backup-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  showSaveStatus("Backup downloaded");
+}
+
+document.getElementById("weekSelect").onchange=()=>{
+  updateData();
+  persistData(false);
+  renderDays();
+  renderChart();
+};
+
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="hidden"){
+    clearTimeout(saveTimer);
+    updateData();
+    persistData(false);
+  }
+});
+window.addEventListener("pagehide",()=>{
+  clearTimeout(saveTimer);
+  updateData();
+  persistData(false);
+});
+window.addEventListener("beforeunload",()=>{
+  clearTimeout(saveTimer);
+  updateData();
+  persistData(false);
+});
+
+load();
+
+renderWeeks();
+
+renderToggles();
+
+selectWeek(Object.keys(data)[Object.keys(data).length-1]);
+
+</script>
+
+</body>
+</html>
